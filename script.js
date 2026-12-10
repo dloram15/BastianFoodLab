@@ -143,7 +143,7 @@ render();
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
 col={doc:id=>({set:v=>setDoc(doc(fs,'movimientos',id),v),delete:()=>deleteDoc(doc(fs,'movimientos',id))})};
-let stop=null;
+let stop=null,slow=null;
 $('login').onclick=async()=>{
   try{await signInWithPopup(auth,new GoogleAuthProvider());}
   catch(e){$('loginMsg').textContent='No se pudo entrar. Error: '+(e.code||e.message);}
@@ -151,16 +151,20 @@ $('login').onclick=async()=>{
 $('logout').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
   if(stop){stop();stop=null;}
+  clearTimeout(slow);$('wait').textContent=user?'Cargando tus datos…':'';
+  if(user)slow=setTimeout(()=>$('wait').textContent='Está tardando. Revisa tu internet y que la base de datos de Firestore esté creada.',10000);
   rows=[];render();$('app').hidden=true;$('save').disabled=true;
   $('loginBox').hidden=!!user;$('logout').hidden=!user;
   if(!user)return;
   $('loginMsg').textContent='';
   stop=onSnapshot(collection(fs,'movimientos'),q=>{
     rows=q.docs.map(x=>({id:x.id,...x.data()})).filter(r=>info[r.type]&&typeof r.date==='string'&&Number.isFinite(r.cents));
+    clearTimeout(slow);$('wait').textContent='';
     $('app').hidden=false;$('save').disabled=false;
     if($('msg').textContent==='Cargando…')$('msg').textContent='';
     render();
-  },()=>{
+  },e=>{
+    clearTimeout(slow);$('wait').textContent='Error al leer la base: '+e.code;
     $('loginBox').hidden=false;
     $('loginMsg').textContent=user.email+' no tiene permiso. Sal y entra con otro correo.';
   });
@@ -191,10 +195,13 @@ $('form').onsubmit=async e=>{
   const cents=Math.round(Number($('amount').value)*100);
   if(!what||!(cents>0)){$('msg').textContent='Escribe qué fue y un total mayor a cero.';return;}
   $('save').disabled=true;
+  $('msg').textContent='Guardando…';
+  const late=setTimeout(()=>$('msg').textContent='Todavía NO llega a la base. Toma captura de esta pantalla.',8000);
   try{
     await col.doc(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({type,what,who,channel:type==='venta'?channel:'',items:type==='venta'?Object.fromEntries(MENU.map((m,i)=>[m[0],qty[i]]).filter(x=>x[1])):{},pay:casa?pay:'',tip:casa?Math.max(0,Math.round(Number($('tip').value)*100)||0):0,cents,date:$('date').value,at:Date.now()});
-    $('day').value=$('date').value;$('who').value='';$('tip').value='';pickPay('');$('what').value='';$('amount').value='';clearOrder();render();$('msg').textContent='Guardado ✓';
-  }catch(err){$('msg').textContent='No se pudo guardar. Intenta de nuevo.';}
+    $('day').value=$('date').value;$('who').value='';$('tip').value='';pickPay('');$('what').value='';$('amount').value='';clearOrder();render();$('msg').textContent='Guardado en la base ✓';
+  }catch(err){$('msg').textContent='No se guardó. Error: '+(err.code||err.message);}
+  clearTimeout(late);
   $('save').disabled=false;
 };
 })();
