@@ -143,12 +143,8 @@ render();
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
 col={doc:id=>({set:v=>setDoc(doc(fs,'movimientos',id),v),delete:()=>deleteDoc(doc(fs,'movimientos',id))})};
-<<<<<<< HEAD
 let stop=null,slow=null;
 if(!$('wait')){const w=document.createElement('p');w.id='wait';w.className='label';$('app').before(w);}
-=======
-let stop=null;
->>>>>>> 5d6798f (Guardar cambios locales)
 $('login').onclick=async()=>{
   try{await signInWithPopup(auth,new GoogleAuthProvider());}
   catch(e){$('loginMsg').textContent='No se pudo entrar. Error: '+(e.code||e.message);}
@@ -156,30 +152,20 @@ $('login').onclick=async()=>{
 $('logout').onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
   if(stop){stop();stop=null;}
-<<<<<<< HEAD
   clearTimeout(slow);$('wait').textContent=user?'Cargando tus datos…':'';
   if(user)slow=setTimeout(()=>$('wait').textContent='Está tardando. Revisa tu internet y que la base de datos de Firestore esté creada.',10000);
-=======
->>>>>>> 5d6798f (Guardar cambios locales)
   rows=[];render();$('app').hidden=true;$('save').disabled=true;
   $('loginBox').hidden=!!user;$('logout').hidden=!user;
   if(!user)return;
   $('loginMsg').textContent='';
   stop=onSnapshot(collection(fs,'movimientos'),q=>{
     rows=q.docs.map(x=>({id:x.id,...x.data()})).filter(r=>info[r.type]&&typeof r.date==='string'&&Number.isFinite(r.cents));
-<<<<<<< HEAD
     clearTimeout(slow);$('wait').textContent='';
     $('app').hidden=false;$('save').disabled=false;
     if($('msg').textContent==='Cargando…')$('msg').textContent='';
     render();
   },e=>{
     clearTimeout(slow);$('wait').textContent='Error al leer la base: '+e.code;
-=======
-    $('app').hidden=false;$('save').disabled=false;
-    if($('msg').textContent==='Cargando…')$('msg').textContent='';
-    render();
-  },()=>{
->>>>>>> 5d6798f (Guardar cambios locales)
     $('loginBox').hidden=false;
     $('loginMsg').textContent=user.email+' no tiene permiso. Sal y entra con otro correo.';
   });
@@ -209,7 +195,6 @@ $('form').onsubmit=async e=>{
   if(casa&&!pay){$('msg').textContent='Elige efectivo o transferencia.';return;}
   const cents=Math.round(Number($('amount').value)*100);
   if(!what||!(cents>0)){$('msg').textContent='Escribe qué fue y un total mayor a cero.';return;}
-<<<<<<< HEAD
   const task=col.doc(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({type,what,who,channel:type==='venta'?channel:'',items:type==='venta'?Object.fromEntries(MENU.map((m,i)=>[m[0],qty[i]]).filter(x=>x[1])):{},pay:casa?pay:'',tip:casa?Math.max(0,Math.round(Number($('tip').value)*100)||0):0,cents,date:$('date').value,at:Date.now()});
   // El formulario se limpia de inmediato; la confirmación llega aparte
   $('day').value=$('date').value;$('who').value='';$('tip').value='';pickPay('');$('what').value='';$('amount').value='';clearOrder();render();
@@ -217,13 +202,5 @@ $('form').onsubmit=async e=>{
   const late=setTimeout(()=>$('msg').textContent='Aún no llega a la base. No cierres la página y toma captura.',8000);
   task.then(()=>{clearTimeout(late);$('msg').textContent='Guardado en la base ✓';})
       .catch(err=>{clearTimeout(late);$('msg').textContent='No se guardó. Error: '+(err.code||err.message);});
-=======
-  $('save').disabled=true;
-  try{
-    await col.doc(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({type,what,who,channel:type==='venta'?channel:'',items:type==='venta'?Object.fromEntries(MENU.map((m,i)=>[m[0],qty[i]]).filter(x=>x[1])):{},pay:casa?pay:'',tip:casa?Math.max(0,Math.round(Number($('tip').value)*100)||0):0,cents,date:$('date').value,at:Date.now()});
-    $('day').value=$('date').value;$('who').value='';$('tip').value='';pickPay('');$('what').value='';$('amount').value='';clearOrder();render();$('msg').textContent='Guardado ✓';
-  }catch(err){$('msg').textContent='No se pudo guardar. Intenta de nuevo.';}
-  $('save').disabled=false;
->>>>>>> 5d6798f (Guardar cambios locales)
 };
 })();
