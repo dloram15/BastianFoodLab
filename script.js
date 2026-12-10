@@ -144,6 +144,7 @@ render();
 const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
 col={doc:id=>({set:v=>setDoc(doc(fs,'movimientos',id),v),delete:()=>deleteDoc(doc(fs,'movimientos',id))})};
 let stop=null,slow=null;
+if(!$('wait')){const w=document.createElement('p');w.id='wait';w.className='label';$('app').before(w);}
 $('login').onclick=async()=>{
   try{await signInWithPopup(auth,new GoogleAuthProvider());}
   catch(e){$('loginMsg').textContent='No se pudo entrar. Error: '+(e.code||e.message);}
@@ -194,14 +195,12 @@ $('form').onsubmit=async e=>{
   if(casa&&!pay){$('msg').textContent='Elige efectivo o transferencia.';return;}
   const cents=Math.round(Number($('amount').value)*100);
   if(!what||!(cents>0)){$('msg').textContent='Escribe qué fue y un total mayor a cero.';return;}
-  $('save').disabled=true;
-  $('msg').textContent='Guardando…';
-  const late=setTimeout(()=>$('msg').textContent='Todavía NO llega a la base. Toma captura de esta pantalla.',8000);
-  try{
-    await col.doc(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({type,what,who,channel:type==='venta'?channel:'',items:type==='venta'?Object.fromEntries(MENU.map((m,i)=>[m[0],qty[i]]).filter(x=>x[1])):{},pay:casa?pay:'',tip:casa?Math.max(0,Math.round(Number($('tip').value)*100)||0):0,cents,date:$('date').value,at:Date.now()});
-    $('day').value=$('date').value;$('who').value='';$('tip').value='';pickPay('');$('what').value='';$('amount').value='';clearOrder();render();$('msg').textContent='Guardado en la base ✓';
-  }catch(err){$('msg').textContent='No se guardó. Error: '+(err.code||err.message);}
-  clearTimeout(late);
-  $('save').disabled=false;
+  const task=col.doc(Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({type,what,who,channel:type==='venta'?channel:'',items:type==='venta'?Object.fromEntries(MENU.map((m,i)=>[m[0],qty[i]]).filter(x=>x[1])):{},pay:casa?pay:'',tip:casa?Math.max(0,Math.round(Number($('tip').value)*100)||0):0,cents,date:$('date').value,at:Date.now()});
+  // El formulario se limpia de inmediato; la confirmación llega aparte
+  $('day').value=$('date').value;$('who').value='';$('tip').value='';pickPay('');$('what').value='';$('amount').value='';clearOrder();render();
+  $('msg').textContent='Enviando…';
+  const late=setTimeout(()=>$('msg').textContent='Aún no llega a la base. No cierres la página y toma captura.',8000);
+  task.then(()=>{clearTimeout(late);$('msg').textContent='Guardado en la base ✓';})
+      .catch(err=>{clearTimeout(late);$('msg').textContent='No se guardó. Error: '+(err.code||err.message);});
 };
 })();
